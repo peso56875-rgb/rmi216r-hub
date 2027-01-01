@@ -1,0 +1,1 @@
+window.APP_CONFIG = {"url": "https://mbsmccdnsrywijhhdjus.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ic21jY2Ruc3J5d2lqaGhkanVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4MTExNzIsImV4cCI6MjExNDM4NzE3Mn0.Oeg7yxZG6UO9qCi4pKT1JJoJHXDFJzyJu6qHwtC2_Pc"};

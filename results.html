@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتيجة تقى — RMI216R</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080d14;--panel:#111a26;--line:#22303f;--gold:#d8b25a;--gold-soft:#f0d79a;--teal:#3fa9a1;--red:#e05d5d;--green:#54b97a;--ink:#eaf1f8;--muted:#93a4b8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 560px at 85% -10%,rgba(216,178,90,.10),transparent 60%),radial-gradient(900px 520px at 5% 110%,rgba(63,169,161,.10),transparent 60%),var(--bg);color:var(--ink);font-family:"Tajawal","Segoe UI",Tahoma,sans-serif;line-height:1.65;min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,rgba(22,32,46,.85),rgba(13,20,29,.9));border-radius:18px;padding:20px;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.big{font-family:"Space Grotesk";font-size:34px;background:linear-gradient(120deg,var(--gold-soft),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.big small{font-size:16px;-webkit-text-fill-color:var(--muted);color:var(--muted)}
+.pill{border:1px solid rgba(216,178,90,.35);color:var(--gold-soft);background:rgba(216,178,90,.07);border-radius:99px;padding:2px 10px;font-size:11.5px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:500;font-size:12.5px}
+.bar{display:grid;grid-template-columns:1fr 120px 60px;gap:12px;align-items:center;font-size:13.5px;margin-bottom:8px}
+.track{height:8px;border-radius:99px;background:rgba(34,48,63,.7);overflow:hidden}
+.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8a6a1f,var(--gold))}
+.pct{font-family:"Space Grotesk";color:var(--muted);text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>نتيجة تقى — RMI216R</h1>
+    <div class="sub">منصة المذاكرة · كل الجلسات (تدريب / امتحان / فلاش كاردز)</div>
+    <div id="list" style="margin-top:14px">…</div>
+  </div>
+  <div id="detail"></div>
+</div>
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script>
+const D = window.APP_DATA, CFG = window.APP_CONFIG;
+const k = new URLSearchParams(location.search).get('k');
+const MODE = {exam:'امتحان', practice:'تدريب', flash:'فلاش كاردز', mistakes:'مراجعة أخطاء'};
+const listEl = document.getElementById('list'), detailEl = document.getElementById('detail');
+function fmt(ts){ try{ return new Date(ts).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'}); }catch(e){ return ts; } }
+async function main(){
+  if(!k){ listEl.textContent='اللينك ناقص المفتاح.'; return; }
+  let rows=[];
+  try{
+    const r = await fetch(CFG.url+'/rest/v1/rpc/rmi216r_hub_results',{method:'POST',
+      headers:{'apikey':CFG.key,'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'},
+      body: JSON.stringify({p_secret:k})});
+    rows = await r.json();
+  }catch(e){ listEl.textContent='مش قادر أجيب النتيجة دلوقتي.'; return; }
+  if(!Array.isArray(rows)||!rows.length){ listEl.innerHTML='<div class="sub">لسه مفيش جلسات على المنصة.</div>'; return; }
+  listEl.innerHTML = rows.slice().reverse().map(r=>`<div class="card" style="box-shadow:none;border-color:#1c2734;margin-bottom:10px">
+      <div class="row">
+        <div class="big">${r.npct}%<small> · ${r.nright}/${r.ntotal}</small></div>
+        <div><div><b>${r.name||'بدون اسم'}</b> <span class="pill">${MODE[r.nmode]||r.nmode}</span></div>
+        <div class="sub">${r.nscope||''} · ${fmt(r.created_at)}</div></div>
+      </div></div>`).join('');
+  renderDetail(rows[rows.length-1]);
+}
+function renderDetail(r){
+  const lec = r.lec || {};
+  const bars = Object.keys(D.lec).filter(k=>lec[k]).map(k=>{
+    const t = lec[k], p = Math.round(100*t.r/t.n);
+    return `<div class="bar"><div>${D.lec[k]} <span style="color:var(--muted);font-size:12px">(د. ${D.doc[k]==='D'?'ديانا':'ليندا'})</span></div>
+      <div class="track"><div class="fill" style="width:${p}%"></div></div><div class="pct">${t.r}/${t.n}</div></div>`;
+  }).join('');
+  detailEl.innerHTML = `<div class="card"><h1 style="font-size:18px">تفصيل آخر جلسة — ${MODE[r.nmode]||r.nmode}</h1>
+    <div class="sub">${r.nscope||''} · ${fmt(r.created_at)}</div>${bars}</div>`;
+}
+main();
+</script>
+</body>
+</html>
