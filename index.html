@@ -60,6 +60,19 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .mode b{display:block;font-size:16.5px;margin-bottom:4px}
 .mode span{font-size:12.8px;color:var(--muted)}
 .mode .ico{position:absolute;left:14px;top:14px;font-size:20px;opacity:.55}
+.lecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.leccard{text-align:right;border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:linear-gradient(180deg,rgba(22,32,46,.75),rgba(13,20,29,.8));cursor:pointer;font-family:inherit;color:var(--ink);transition:.18s}
+.leccard:hover{border-color:rgba(216,178,90,.5);transform:translateY(-1px)}
+.leccard .n{font-size:14px;margin-bottom:2px}
+.leccard .m{font-size:11.5px;color:var(--muted)}
+.leccard .t{height:4px;border-radius:99px;background:rgba(34,48,63,.8);margin-top:9px;overflow:hidden}
+.leccard .t i{display:block;height:100%;background:linear-gradient(90deg,#8a6a1f,var(--gold))}
+.star{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:14px}
+.star.on{color:var(--gold);border-color:rgba(216,178,90,.5);background:rgba(216,178,90,.08)}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;margin-top:10px}
+.jump button{border:1px solid var(--line);background:rgba(13,20,29,.6);color:var(--muted);border-radius:8px;padding:6px 0;font-size:12px;cursor:pointer;font-family:inherit}
+.jump button.done{background:rgba(84,185,122,.14);border-color:rgba(84,185,122,.4);color:var(--ink)}
+.jump button.cur{background:var(--gold);color:#151a21;border-color:var(--gold)}
 /* session */
 .topbar{display:flex;align-items:center;gap:14px;margin:18px 0}
 .ring{--p:0;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(34,48,63,.65) 0);position:relative;flex:none}
@@ -151,6 +164,16 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:40px 0 30px
   </section>
 
   <section class="section">
+    <h2><i></i> دوّري على سؤال</h2>
+    <input type="text" id="searchBox" placeholder="اكتبي كلمة إنجليزي… مثال: scaphoid" style="direction:ltr;text-align:left">
+  </section>
+
+  <section class="section">
+    <h2><i></i> المحاضرات الـ12</h2>
+    <div class="lecs" id="lecCards"></div>
+  </section>
+
+  <section class="section">
     <h2><i></i> هتمتحني في إيه؟</h2>
     <div class="chips" id="scopeChips">
       <button class="chip on" data-scope="all">كل المادة</button>
@@ -187,6 +210,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:40px 0 30px
       <button class="mode" data-mode="exam"><span class="ico">⏱</span><b>امتحان</b><span>وقت ودرجة، والإجابات مستخبية لحد التسليم.</span></button>
       <button class="mode" data-mode="flash"><span class="ico">▤</span><b>فلاش كاردز</b><span>سؤال قصير وجوابه، تقليبي وتكمّلي.</span></button>
       <button class="mode" data-mode="mistakes"><span class="ico">✗</span><b>مراجعة الأخطاء</b><span>الأسئلة اللي غلطتي فيها قبل كده.</span></button>
+      <button class="mode" data-mode="starred"><span class="ico">★</span><b>أسئلتي المميزة</b><span>الأسئلة اللي علّمتي عليها بنجمة.</span></button>
     </div>
   </section>
   <footer>الأسئلة كلها من محاضرات المادة · RMI216R · د. ديانا ود. ليندا</footer>
@@ -201,8 +225,11 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:40px 0 30px
       <div style="font-size:12.5px;color:var(--muted)" id="sessSub"></div>
     </div>
     <div class="timer hidden" id="timer">00:00</div>
+    <button class="ghost" id="starBtn">★</button>
+    <button class="ghost" id="jumpBtn">الأسئلة</button>
     <button class="ghost" id="quitBtn">خروج</button>
   </div>
+  <div class="card hidden" id="jumpBox" style="margin-bottom:12px;padding:14px"><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">روحي لأي سؤال</div><div class="jump" id="jumpGrid"></div></div>
   <div class="qcard" id="qcard"></div>
   <div class="actions">
     <button class="btn primary" id="nextBtn">التالي</button>
@@ -223,6 +250,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:40px 0 30px
   <div class="actions">
     <button class="btn primary" id="againBtn">جلسة جديدة</button>
     <button class="btn line" id="reviewBtn">راجعي الأخطاء</button>
+    <button class="btn line" id="againWrongBtn">أعيدي الغلط بس</button>
   </div>
 </main>
 
@@ -241,7 +269,7 @@ const LS = 'rmi216r_hub_v1';
 const TYPE_LABEL = {mcq:'اختياري', tf:'صح/غلط', calc:'حساب', order:'ترتيب خطوات', match:'توصيل', text:'إجابة قصيرة'};
 const TAG_LABEL = {Case:'حالة', Positioning:'positioning', Critique:'نقد صور', Short:'قصيرة'};
 let S = load();
-function load(){ try{ return JSON.parse(localStorage.getItem(LS)) || {progress:{}, mistakes:[], sessions:[]}; }catch(e){ return {progress:{}, mistakes:[], sessions:[]}; } }
+function load(){ try{ const o=JSON.parse(localStorage.getItem(LS))||{}; o.progress=o.progress||{}; o.mistakes=o.mistakes||[]; o.sessions=o.sessions||[]; o.stars=o.stars||[]; return o; }catch(e){ return {progress:{}, mistakes:[], sessions:[], stars:[]}; } }
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
 
 const el = id => document.getElementById(id);
@@ -249,7 +277,7 @@ const views = {home:el('home'), session:el('session'), result:el('result'), prog
 function show(v){ Object.values(views).forEach(x=>x.classList.add('hidden')); views[v].classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- home state ---------- */
-let cfg = {scope:'all', lec:Object.keys(LEC)[0], type:'all', count:20};
+let cfg = {scope:'all', lec:Object.keys(LEC)[0], type:'all', count:20, q:''};
 el('sTotal').textContent = ITEMS.length;
 
 const typesPresent = [...new Set(ITEMS.map(i=>i.k))];
@@ -281,20 +309,74 @@ el('countChips').onclick = e => {
 el('lecSelect').onchange = e => { cfg.lec = e.target.value; updatePool(); };
 
 function pool(){
+  const q = (cfg.q||'').toLowerCase().trim();
   return ITEMS.filter(i =>
     (cfg.scope==='all' || (cfg.scope==='lec' ? i.l===cfg.lec : DOC[i.l]===cfg.scope)) &&
-    (cfg.type==='all' || i.k===cfg.type));
+    (cfg.type==='all' || i.k===cfg.type) &&
+    (!q || i.q.toLowerCase().includes(q)));
 }
+el('searchBox').oninput = e => { cfg.q = e.target.value; updatePool(); };
 function updatePool(){
   const n = pool().length;
   el('poolNote').textContent = `المتاح في الاختيار ده: ${n} سؤال.`;
 }
 
+function renderLecCards(){
+  el('lecCards').innerHTML = Object.keys(LEC).map(k=>{
+    const n = ITEMS.filter(i=>i.l===k).length;
+    const p = S.progress[k], pct = p && p.n ? Math.round(100*p.r/p.n) : 0;
+    return `<button class="leccard" data-lec="${k}">
+      <div class="n">${LEC[k]}</div>
+      <div class="m">د. ${DOC[k]==='D'?'ديانا':'ليندا'} · ${n} سؤال${p&&p.n?` · ${pct}%`:''}</div>
+      <div class="t"><i style="width:${pct}%"></i></div></button>`;
+  }).join('');
+  el('lecCards').querySelectorAll('.leccard').forEach(b=>b.onclick=()=>{
+    cfg.scope='lec'; cfg.lec=b.dataset.lec;
+    [...el('scopeChips').children].forEach(c=>c.classList.toggle('on', c.dataset.scope==='lec'));
+    el('lecPick').classList.remove('hidden');
+    el('lecSelect').value = b.dataset.lec;
+    updatePool();
+    document.querySelector('.modes').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>startSession(b.dataset.mode));
 el('navHome').onclick = () => show('home');
 el('navProgress').onclick = () => { renderProgress(); show('progress'); };
 el('backHome').onclick = () => show('home');
 el('quitBtn').onclick = () => { if(confirm('تخرجي من الجلسة؟')) show('home'); };
+el('starBtn').onclick = () => {
+  if(!sess) return;
+  const id = sess.items[sess.i].id;
+  const i = S.stars.indexOf(id);
+  if(i>=0) S.stars.splice(i,1); else S.stars.push(id);
+  save(); paintStar();
+};
+function paintStar(){
+  if(!sess) return;
+  el('starBtn').classList.toggle('on', S.stars.includes(sess.items[sess.i].id));
+}
+el('jumpBtn').onclick = () => {
+  if(!sess) return;
+  const box = el('jumpBox');
+  box.classList.toggle('hidden');
+  if(box.classList.contains('hidden')) return;
+  el('jumpGrid').innerHTML = sess.items.map((it,i)=>
+    `<button data-i="${i}" class="${i===sess.i?'cur':''} ${sess.checked[it.id]?'done':''}">${i+1}</button>`).join('');
+  el('jumpGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    sess.i=+b.dataset.i; box.classList.add('hidden'); renderQ();
+  });
+};
+document.addEventListener('keydown', e=>{
+  if(!sess || sess.done) return;
+  if(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  const it = sess.items[sess.i];
+  if(it.k==='mcq' && /^[1-4]$/.test(k)){ const o=el('qcard').querySelectorAll('#opts .opt')[+k-1]; if(o) o.click(); }
+  if(it.k==='mcq' && /^[a-d]$/.test(k)){ const o=el('qcard').querySelectorAll('#opts .opt')['abcd'.indexOf(k)]; if(o) o.click(); }
+  if(it.k==='tf' && (k==='1'||k==='2')){ const b=el('qcard').querySelectorAll('#tfs button')[+k-1]; if(b) b.click(); }
+  if(k==='enter'){ e.preventDefault(); const nb=el('nextBtn'); if(nb && !nb.disabled) nb.click(); }
+  if(k===' '){ e.preventDefault(); const cb=el('checkBtn'); if(cb && !cb.disabled) cb.click(); }
+});
 el('endBtn').onclick = () => { if(confirm('تنهي الجلسة وتشوفي نتيجتك؟')) finish(); };
 
 /* ---------- session ---------- */
@@ -308,6 +390,10 @@ function startSession(mode){
     const ids = new Set(S.mistakes.map(m=>m.id));
     items = ITEMS.filter(i=>ids.has(i.id));
     if(!items.length){ alert('مفيش أخطاء محفوظة لحد دلوقتي — اعملي جلسة تدريب الأول.'); return; }
+  } else if (mode==='starred'){
+    const ids = new Set(S.stars);
+    items = ITEMS.filter(i=>ids.has(i.id));
+    if(!items.length){ alert('لسه مفيش أسئلة معلّمة بنجمة — دوسي ★ في أي سؤال تحبيه.'); return; }
   } else {
     items = pool();
   }
@@ -316,7 +402,8 @@ function startSession(mode){
   if(!items.length){ alert('الاختيار ده مفيهوش أسئلة.'); return; }
   sess = {mode, items, i:0, answers:{}, checked:{}, started:Date.now(),
           minutes: mode==='exam' ? Math.max(5, Math.round(items.length*0.9)) : 0, done:false};
-  el('sessTitle').textContent = mode==='exam' ? 'وضع الامتحان' : mode==='flash' ? 'فلاش كاردز' : mode==='mistakes' ? 'مراجعة الأخطاء' : 'تدريب';
+  el('sessTitle').textContent = mode==='exam' ? 'وضع الامتحان' : mode==='flash' ? 'فلاش كاردز' : mode==='mistakes' ? 'مراجعة الأخطاء' : mode==='starred' ? 'أسئلتي المميزة' : 'تدريب';
+  el('jumpBox').classList.add('hidden');
   el('sessSub').textContent = `${items.length} سؤال · ${scopeLabel()}`;
   el('timer').classList.toggle('hidden', mode!=='exam');
   el('endBtn').classList.toggle('hidden', mode==='flash');
@@ -394,6 +481,7 @@ function renderQ(){
   el('qcard').innerHTML = h;
   bindQ(it);
 
+  paintStar();
   const last = sess.i === sess.items.length-1;
   el('nextBtn').textContent = last ? 'خلصي الجلسة' : 'التالي';
   el('nextBtn').disabled = (sess.mode==='practice' && !sess.checked[it.id]);
@@ -511,6 +599,7 @@ function finish(){
       ${it.e?`<div class="ln">${esc(it.e)}</div>`:''}
     </div>`).join('') : '<div style="color:var(--muted)">مفيش أخطاء في الجلسة دي.</div>';
 
+  lastWrong = mistakes.slice();
   const rec = {mode:sess.mode, right, total:items.length, pct, scope:scopeLabel(),
                lec:byLec, at:new Date().toISOString(), name:S.name||''};
   S.sessions = (S.sessions||[]).slice(-49); S.sessions.push(rec);
@@ -536,6 +625,17 @@ async function submitResult(rec){
 
 el('againBtn').onclick = () => show('home');
 el('reviewBtn').onclick = () => { cfg.scope='all'; cfg.type='all'; cfg.count='all'; startSession('mistakes'); };
+let lastWrong = [];
+el('againWrongBtn').onclick = () => {
+  if(!lastWrong.length) return;
+  sess = {mode:'practice', items:lastWrong, i:0, answers:{}, checked:{}, started:Date.now(), minutes:0, done:false};
+  el('sessTitle').textContent='مراجعة أخطاء الجلسة';
+  el('sessSub').textContent = lastWrong.length+' سؤال';
+  el('timer').classList.add('hidden');
+  el('checkBtn').classList.remove('hidden');
+  el('endBtn').classList.remove('hidden');
+  show('session'); renderQ();
+};
 
 /* ---------- progress ---------- */
 function renderProgress(){
@@ -568,6 +668,7 @@ document.addEventListener('click', e=>{
   }
 });
 
+renderLecCards();
 updatePool();
 show('home');
 </script>
