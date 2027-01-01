@@ -295,6 +295,7 @@ el('navHome').onclick = () => show('home');
 el('navProgress').onclick = () => { renderProgress(); show('progress'); };
 el('backHome').onclick = () => show('home');
 el('quitBtn').onclick = () => { if(confirm('تخرجي من الجلسة؟')) show('home'); };
+el('endBtn').onclick = () => { if(confirm('تنهي الجلسة وتشوفي نتيجتك؟')) finish(); };
 
 /* ---------- session ---------- */
 let sess = null;
@@ -518,6 +519,8 @@ function finish(){
   submitResult(rec);
   show('result');
 }
+
+window.__finish = finish;
 
 async function submitResult(rec){
   if(!CFG.url) return;
